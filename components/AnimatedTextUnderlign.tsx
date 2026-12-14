@@ -8,7 +8,7 @@ const AnimatedTextUnderlign = () => {
       pathLength: 1,
       opacity: 1,
       transition: {
-        pathLength: { delay: 0.5, type: "spring", duration: 2, bounce: 0 },
+        pathLength: { delay: 0.5, type: "spring" as const, duration: 2, bounce: 0 },
         opacity: { delay: 0.5, duration: 1 },
       },
     },
