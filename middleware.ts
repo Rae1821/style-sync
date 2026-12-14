@@ -41,3 +41,6 @@ export default auth((req) => {
 export const config = {
   matcher: ["/((?!.+\\.[\\w]+$|_next).*)", "/", "/(api|trpc)(.*)"],
 };
+
+// Run on Node.js so Prisma (imported via auth.config) isn't bundled for the Edge runtime.
+export const runtime = "nodejs";
