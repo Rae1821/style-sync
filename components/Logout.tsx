@@ -1,19 +1,13 @@
 "use client";
 
-// import { logout } from "@/actions/auth";
-
-import { useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
 
 const Logout = () => {
-  const router = useRouter();
-
   const handleLogout = async () => {
-    // Clear cookies on the client side
-    document.cookie = "user=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-    document.cookie = "tokens=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-
-    // Redirect to home page
-    router.push("/login");
+    await signOut({
+      redirect: true,
+      redirectTo: "/login",
+    });
   };
   return (
     <button

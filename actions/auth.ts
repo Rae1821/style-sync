@@ -14,6 +14,7 @@ import { auth } from "@/auth";
 import bcrypt from "bcryptjs";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const AMAZON_API_KEY = process.env.AMAZON_API_KEY || "";
 
 // for debugging purposes
 export const getUserByEmail = async (email: string) => {
@@ -113,7 +114,7 @@ export async function fetchClothing({ searchItem }: { searchItem: string }) {
 
   // SHEIN API
   const headers = {
-    "x-rapidapi-key": "e8e61d9638mshf2c592bf697514fp18b971jsn02e0d86ad08e",
+    "x-rapidapi-key": AMAZON_API_KEY,
     "x-rapidapi-host": "real-time-product-search.p.rapidapi.com",
   };
 
@@ -254,6 +255,7 @@ export const deleteFavoriteProduct = async (
     const deleteFavoriteProduct = await db.product.delete({
       where: {
         id: product.id,
+        userEmail: currentUser.email,
       },
     });
     revalidatePath("/dashboard");
@@ -348,7 +350,7 @@ export const geminiImageUpload = async (
 
   const response = await ai.models.generateContent({
     // model: "gemini-2.0-flash",
-    model: "gemini-1.5-flash",
+    model: "gemini-2.5-flash",
     contents: createUserContent([
       createPartFromUri(myFile.uri || "", myFile.mimeType || ""),
       prompt,
@@ -409,7 +411,7 @@ export const generateOutfitImage = async (
   const prompt = `Generate an image of a ${outfit.outfit_occasion} outfit with one of each of the following items: ${outfit.outfit_main_article}, ${outfit.outfit_shoes}, ${outfit.outfit_accessories}, ${outfit.outfit_completer_piece}. The image should be in a realistic style, showcasing the outfit in a flat lay setting as if the picture is taken from above. The background should be simple and not distract from the outfit. The image size should be 300x300 pixels and no more than 500KB. The generated image should include a rendering of the original uploaded imagegit. The image should be suitable for a fashion blog or social media post.`;
 
   const response = await ai.models.generateContent({
-    model: "gemini-2.0-flash-preview-image-generation",
+    model: "gemini-2.5-flash-image",
     contents: [createUserContent(prompt)], // wrap the single prompt in an array
     config: {
       responseModalities: [Modality.TEXT, Modality.IMAGE],
@@ -453,9 +455,14 @@ interface AddUploadedImagesInput {
 // Add uploaded images to moodboard
 export const addUploadedImages = async (image: AddUploadedImagesInput) => {
   try {
+    const session = await auth();
+    const currentUser = session?.user;
+    if (!currentUser) {
+      throw new Error("User not found");
+    }
     const addImage = await db.image.create({
       data: {
-        user: { connect: { email: image.email } },
+        user: { connect: { email: currentUser.email ?? ("" as string) } },
         image_url: image.image_url,
         image_name: image.image_name,
       },
@@ -524,6 +531,7 @@ export const deleteUploadedImage = async (image: DeleteUploadedImageInput) => {
     const deleteImage = await db.image.delete({
       where: {
         id: image.id,
+        userEmail: currentUser.email,
       },
     });
     revalidatePath("/moodboard");
@@ -624,7 +632,7 @@ export const toggleFavoriteOutfit = async (outfitId: string) => {
       where: { id: outfitId },
     });
 
-    if (!outfit) {
+    if (!outfit || outfit.userEmail !== currentUser.email) {
       throw new Error("Outfit not found");
     }
 
@@ -632,6 +640,7 @@ export const toggleFavoriteOutfit = async (outfitId: string) => {
     const updatedOutfit = await db.outfit.update({
       where: {
         id: outfitId,
+        userEmail: currentUser.email,
       },
       data: {
         favorite: !outfit.favorite,
@@ -672,6 +681,7 @@ export const deleteFavoriteOutfit = async (
     const deleteFavoriteOutfit = await db.outfit.update({
       where: {
         id: outfit.id,
+        userEmail: currentUser.email,
       },
       data: {
         favorite: false,

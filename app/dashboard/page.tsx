@@ -55,7 +55,7 @@ const MyDashboard = async () => {
               className="rounded-full mb-4 mr-2"
             />
           ) : (
-            <BsPersonCircle className="w-[38px] h-[38px] rounded-full mb-4 mx-auto" />
+            <BsPersonCircle className="w-[38px] h-[38px] rounded-full mb-4 mr-2" />
           )}
           <div>
             <p className="font-semibold">{session?.user?.name}</p>
